@@ -85,3 +85,4 @@ p { margin: 0 0 10px; }
 .qnav button.cur { border-color: var(--accent); border-width: 2px; }
 .big-score { font-size: 44px; font-weight: 700; margin: 8px 0 0; }
 .review { border-left: 3px solid var(--bad); padding: 6px 0 6px 12px; margin: 12px 0; }
+.qsec { width: 100%; font-size: 12px; color: var(--hint); margin-top: 6px; }

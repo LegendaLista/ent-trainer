@@ -41,7 +41,13 @@
       start: "Начать", practice: "Практика", practiceD: "Бесконечные задания, упор на слабые темы",
       topics: "По темам", topicsD: "Выберите предмет и тему",
       test: "Пробник: обязательный блок", testD: "Задания на время, балл в конце",
-      pickPair: "Выбрать профильные предметы", full: "Полный ЕНТ", fullD: "120 заданий, 140 баллов", soon: "скоро",
+      pickPair: "Выбрать профильные предметы", full: "Полный пробный ЕНТ", fullD: "120 заданий, 140 баллов, 240 минут", soon: "скоро",
+      fullNeedShort: (n) => `Нужно ещё ${n} заданий по профильным`, fullNoPair: "Сначала выберите профильные предметы",
+      fullInfo: "120 заданий, 240 минут, максимум 140 баллов. Как на ЕНТ: ответы и разборы покажем в конце. Можно выйти и продолжить позже, таймер идёт.",
+      fullNeed: (min, n) => `Режим откроется, когда по каждому профильному предмету в банке будет хотя бы ${min} заданий, чтобы варианты не повторялись. Сейчас не хватает ${n}. Задания добавляются каждый день.`,
+      resume: "Продолжить полный ЕНТ", left: "осталось", pts: "б.", total: "Итого",
+      profNote: "На ЕНТ часть профильных заданий стоит 2 балла, поэтому профильный предмет пересчитан на 50 баллов.",
+      confirmExitFull: "Выйти? Пробник сохранится, продолжить можно с главной. Таймер продолжит идти.",
       progress: "Мой прогресс", progressD: "Точность по предметам и слабые темы",
       settings: "Настройки", question: "Вопрос", of: "из", next: "Дальше", similar: "Ещё по этой теме",
       finish: "Завершить", prev: "Назад", correct: "Верно", wrong: "Неверно", timeUp: "Время вышло",
@@ -63,7 +69,13 @@
       start: "Бастау", practice: "Жаттығу", practiceD: "Шексіз тапсырмалар, әлсіз тақырыптарға басымдық",
       topics: "Тақырыптар бойынша", topicsD: "Пән мен тақырыпты таңдаңыз",
       test: "Сынақ: міндетті блок", testD: "Уақытпен тапсырмалар, соңында балл",
-      pickPair: "Бейіндік пәндерді таңдау", full: "Толық ҰБТ", fullD: "120 тапсырма, 140 балл", soon: "жақында",
+      pickPair: "Бейіндік пәндерді таңдау", full: "Толық сынақ ҰБТ", fullD: "120 тапсырма, 140 балл, 240 минут", soon: "жақында",
+      fullNeedShort: (n) => `Бейіндік пәндерден тағы ${n} тапсырма керек`, fullNoPair: "Алдымен бейіндік пәндерді таңдаңыз",
+      fullInfo: "120 тапсырма, 240 минут, ең жоғары балл 140. ҰБТ сияқты: жауаптар мен талдау соңында көрсетіледі. Шығып, кейін жалғастыруға болады, уақыт жүре береді.",
+      fullNeed: (min, n) => `Нұсқалар қайталанбауы үшін режим әр бейіндік пән бойынша банкте кемінде ${min} тапсырма болғанда ашылады. Қазір ${n} тапсырма жетпейді. Тапсырмалар күн сайын қосылады.`,
+      resume: "Толық ҰБТ-ны жалғастыру", left: "қалды", pts: "б.", total: "Барлығы",
+      profNote: "ҰБТ-да бейіндік тапсырмалардың бір бөлігі 2 балл тұрады, сондықтан бейіндік пән 50 баллға қайта есептелді.",
+      confirmExitFull: "Шығасыз ба? Сынақ сақталады, басты беттен жалғастыруға болады. Уақыт жүре береді.",
       progress: "Менің прогресім", progressD: "Пәндер бойынша дәлдік және әлсіз тақырыптар",
       settings: "Баптаулар", question: "Сұрақ", of: "/", next: "Келесі", similar: "Осы тақырыптан тағы",
       finish: "Аяқтау", prev: "Артқа", correct: "Дұрыс", wrong: "Қате", timeUp: "Уақыт бітті",
@@ -99,6 +111,33 @@
   }
   function myQuestions() { const my = mySubjects(); return window.QUESTIONS.filter((q) => my.includes(q.subject)); }
   const PRACTICE_SEC = 60, READ_SEC = 90, TEST_SEC_PER_Q = 120; // на ЕНТ ~2 минуты на задание
+  // Полный пробник: 120 заданий, 240 минут. Открывается, когда по каждому профильному предмету пары
+  // в банке есть FULL_MIN заданий (40 в варианте + запас, чтобы варианты не совпадали целиком).
+  const FULL_SEC = 240 * 60, FULL_MIN = 60, PROFILE_POINTS = 50;
+  function pairSubjects() { const p = PAIRS.find((x) => x.id === settings.pair); return p ? p.subjects.filter((s) => window.SUBJECTS[s]) : []; }
+  function countOf(s) { return window.QUESTIONS.filter((q) => q.subject === s).length; }
+  function fullStatus() {
+    const prof = pairSubjects();
+    const rows = SUBJ_ORDER.map((s) => ({ s, have: countOf(s), min: window.SUBJECTS[s].inTest }))
+      .concat(prof.map((s) => ({ s, have: countOf(s), min: FULL_MIN })));
+    const need = rows.reduce((a, r) => a + Math.max(0, r.min - r.have), 0);
+    return { prof, rows, need, noPair: prof.length < 2, ready: prof.length >= 2 && need === 0 };
+  }
+  // баллы за предмет: обязательные по 1 баллу, профильный пересчитан на 50
+  function subjPoints(s, ok, n) { return window.SUBJECTS[s].profile ? Math.round((ok * PROFILE_POINTS) / Math.max(n, window.SUBJECTS[s].inTest)) : ok; }
+  function subjMax(s) { return window.SUBJECTS[s].profile ? PROFILE_POINTS : window.SUBJECTS[s].inTest; }
+
+  // незавершённый полный пробник храним на устройстве (CloudStorage ограничен 4 КБ)
+  const RUN_KEY = "ent_fullrun";
+  function saveRun() {
+    if (!session || session.kind !== "full") return;
+    try { localStorage.setItem(RUN_KEY, JSON.stringify({ ids: session.items.map((x) => x.id), o: session.items.map((x) => x.order.join("")),
+      p: session.items.map((x) => x.picked), pos: session.pos, deadline: session.deadline, started: session.started, subjects: session.subjects })); } catch (e) {}
+  }
+  function loadRun() {
+    try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || "null"); return r && r.ids && r.ids.every((id) => byId[id]) ? r : null; } catch (e) { return null; }
+  }
+  function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
 
   // ---------------- Состояние ----------------
   let settings = { lang: null, pair: null };
@@ -164,6 +203,9 @@
       case "topic": startTopic(el.dataset.s, v); break;
       case "test": showTestIntro(); break;
       case "teststart": startTest(); break;
+      case "full": showFullIntro(); break;
+      case "fullstart": clearRun(); startTest("full"); break;
+      case "fullresume": resumeFull(); break;
       case "progress": showProgress(); break;
       case "settings": showSettings(); break;
       case "answer": answer(Number(v)); break;
@@ -206,11 +248,19 @@
       <button class="tile" data-act="practice"><span class="ico">∞</span><span><div class="t">${t.practice}</div><div class="d">${t.practiceD}</div></span></button>
       <button class="tile" data-act="topics"><span class="ico">≡</span><span><div class="t">${t.topics}</div><div class="d">${t.topicsD}</div></span></button>
       <button class="tile" data-act="test"><span class="ico">⏱</span><span><div class="t">${t.test}</div><div class="d">${t.testD}</div></span></button>
-      <div class="tile disabled"><span class="ico">120</span><span><div class="t">${t.full}<span class="badge">${t.soon}</span></div><div class="d">${t.fullD}</div></span></div>
+      ${fullTile()}
       <button class="tile" data-act="progress"><span class="ico">%</span><span><div class="t">${t.progress}</div><div class="d">${t.answered}: ${total} / ${myQuestions().length}</div></span></button>
       <button class="btn secondary" data-act="settings">${t.settings}</button>
       <p class="muted small" style="margin-top:14px">${t.bankNote}</p>
     `);
+  }
+
+  function fullTile() {
+    const t = L(), run = loadRun();
+    if (run) return `<button class="tile" data-act="fullresume"><span class="ico">120</span><span><div class="t">${t.resume}</div><div class="d">${t.left} ${fmtTime(Math.round((run.deadline - Date.now()) / 1000))}</div></span></button>`;
+    const st = fullStatus();
+    const d = st.ready ? t.fullD : st.noPair ? t.fullNoPair : t.fullNeedShort(st.need);
+    return `<button class="tile ${st.ready ? "" : "disabled"}" data-act="${st.noPair ? "settings" : "full"}"><span class="ico">120</span><span><div class="t">${t.full}${st.ready ? "" : `<span class="badge">${t.soon}</span>`}</div><div class="d">${d}</div></span></button>`;
   }
 
   function showSettings() {
@@ -428,17 +478,21 @@
   }
 
   // ---------- Пробник ----------
-  function buildTest() {
+  function buildTest(subjects) {
     let ids = [];
-    SUBJ_ORDER.forEach((s) => {
+    (subjects || SUBJ_ORDER).forEach((s) => {
       const need = window.SUBJECTS[s].inTest;
       let pool = window.QUESTIONS.filter((q) => q.subject === s);
       if (s === "read") {
-        // для чтения берём тексты целиком
-        const groups = shuffle([...new Set(pool.map((q) => q.passage))]);
-        const chosen = [];
-        groups.forEach((g) => { const gs = pool.filter((q) => q.passage === g); if (chosen.length + gs.length <= need) chosen.push(...gs); });
-        ids.push(...chosen.map((q) => q.id));
+        // для чтения берём тексты целиком; несколько попыток, чтобы набрать ровно need
+        const all = [...new Set(pool.map((q) => q.passage))];
+        let best = [];
+        for (let k = 0; k < 40 && best.length < need; k++) {
+          const chosen = [];
+          shuffle(all).forEach((g) => { const gs = pool.filter((q) => q.passage === g); if (chosen.length + gs.length <= need) chosen.push(...gs); });
+          if (chosen.length > best.length) best = chosen;
+        }
+        ids.push(...best.map((q) => q.id));
       } else {
         ids.push(...shuffle(pool).slice(0, need).map((q) => q.id));
       }
@@ -462,11 +516,39 @@
     `);
   }
 
-  function startTest() {
-    const ids = buildTest();
-    session = { mode: "test", items: ids.map(newQState), pos: 0, deadline: Date.now() + ids.length * TEST_SEC_PER_Q * 1000, started: Date.now() };
+  function startTest(kind) {
+    const full = kind === "full";
+    const subjects = full ? SUBJ_ORDER.concat(pairSubjects()) : SUBJ_ORDER;
+    const ids = buildTest(subjects);
+    session = { mode: "test", kind: full ? "full" : "mand", subjects, items: ids.map(newQState), pos: 0,
+      deadline: Date.now() + (full ? FULL_SEC : ids.length * TEST_SEC_PER_Q) * 1000, started: Date.now() };
+    saveRun();
     showTestQuestion();
     timerId = setInterval(tickTest, 500);
+  }
+
+  function resumeFull() {
+    const r = loadRun();
+    if (!r) return showHome();
+    session = { mode: "test", kind: "full", subjects: r.subjects, pos: r.pos || 0, deadline: r.deadline, started: r.started,
+      items: r.ids.map((id, i) => ({ id, order: r.o[i].split("").map(Number), picked: r.p[i] })) };
+    if (Date.now() >= session.deadline) return finishTest();
+    showTestQuestion();
+    timerId = setInterval(tickTest, 500);
+  }
+
+  function showFullIntro() {
+    setBack(showHome);
+    const t = L(), st = fullStatus();
+    render(`
+      <h1>${t.full}</h1>
+      <div class="card">${st.rows.map((r) => `<div class="list-item"><span>${esc(window.SUBJECTS[r.s][lang()])}</span>
+        <span class="muted">${window.SUBJECTS[r.s].inTest} · ${subjMax(r.s)} ${t.pts}${r.have < r.min ? ` · <span style="color:var(--bad)">${r.have} / ${r.min}</span>` : ""}</span></div>`).join("")}
+        <div class="list-item"><b>${t.total}</b><b>120 · 140 ${t.pts}</b></div></div>
+      ${st.ready ? `<p class="muted">${t.fullInfo}</p><button class="btn" data-act="fullstart">${t.start}</button>`
+        : `<p class="muted">${t.fullNeed(FULL_MIN, st.need)}</p>`}
+      ${backLink()}
+    `);
   }
 
   function tickTest() {
@@ -478,7 +560,8 @@
   }
 
   function showTestQuestion() {
-    setBack(() => confirmBox(L().confirmExit).then((ok) => { if (ok) { stopTimer(); session = null; showHome(); } }));
+    const isFull = session.kind === "full";
+    setBack(() => confirmBox(isFull ? L().confirmExitFull : L().confirmExit).then((ok) => { if (ok) { stopTimer(); session = null; showHome(); } }));
     const t = L(), st = session.items[session.pos], q = byId[st.id], n = session.items.length;
     render(`
       <div class="topbar"><span>${esc(window.SUBJECTS[q.subject][lang()])} · ${session.pos + 1} ${t.of} ${n}</span>
@@ -491,13 +574,16 @@
         <button class="btn secondary" data-act="tgo" data-v="${session.pos - 1}" ${session.pos === 0 ? "disabled style='opacity:.4'" : ""}>${t.prev}</button>
         ${session.pos < n - 1 ? `<button class="btn" data-act="tgo" data-v="${session.pos + 1}">${t.next}</button>` : `<button class="btn" data-act="tfinish">${t.finish}</button>`}
       </div>
-      <div class="qnav">${session.items.map((x, i) => `<button data-act="tgo" data-v="${i}" class="${x.picked !== null ? "done" : ""} ${i === session.pos ? "cur" : ""}">${i + 1}</button>`).join("")}</div>
+      <div class="qnav">${session.items.map((x, i) => {
+        const s = byId[x.id].subject, sec = isFull && (i === 0 || byId[session.items[i - 1].id].subject !== s) ? `<div class="qsec">${esc(window.SUBJECTS[s][lang()])}</div>` : "";
+        return `${sec}<button data-act="tgo" data-v="${i}" class="${x.picked !== null ? "done" : ""} ${i === session.pos ? "cur" : ""}">${i + 1}</button>`;
+      }).join("")}</div>
       ${session.pos < n - 1 ? `<button class="btn secondary" data-act="tfinish">${t.finish}</button>` : ""}
     `);
   }
 
-  function testPick(orig) { session.items[session.pos].picked = orig; showTestQuestion(); }
-  function testGo(i) { if (i < 0 || i >= session.items.length) return; session.pos = i; showTestQuestion(); }
+  function testPick(orig) { session.items[session.pos].picked = orig; saveRun(); showTestQuestion(); }
+  function testGo(i) { if (i < 0 || i >= session.items.length) return; session.pos = i; saveRun(); showTestQuestion(); }
 
   function finishTest() {
     stopTimer();
@@ -509,7 +595,16 @@
       const r = progress.q[st.id] || [0, 0]; r[ok ? 0 : 1]++; progress.q[st.id] = r;
     });
     const total = session.items.length;
-    progress.tests.push({ d: Date.now(), s: score, n: total, sec: Math.round((Date.now() - session.started) / 1000) });
+    const full = session.kind === "full", subjects = session.subjects || SUBJ_ORDER;
+    const rows = subjects.map((s) => {
+      const its = session.items.filter((st) => byId[st.id].subject === s);
+      const ok = its.filter((st) => st.picked === byId[st.id].answer).length;
+      return { s, ok, n: its.length, pts: subjPoints(s, ok, its.length), max: subjMax(s) };
+    }).filter((r) => r.n);
+    const points = rows.reduce((a, r) => a + r.pts, 0);
+    const spent = Math.min(Math.round((Date.now() - session.started) / 1000), Math.round((session.deadline - session.started) / 1000));
+    if (full) clearRun();
+    progress.tests.push(full ? { d: Date.now(), s: score, n: total, k: "full", p: points, sec: spent } : { d: Date.now(), s: score, n: total, sec: spent });
     progress.tests = progress.tests.slice(-15);
     save();
     haptic(score / total >= 0.6 ? "success" : "warning");
@@ -517,14 +612,10 @@
     setBack(showHome);
     render(`
       <h1>${t.score}</h1>
-      <p class="big-score">${score} / ${total}</p>
-      <p class="muted">${Math.round((100 * score) / total)}% · ${fmtTime(Math.round((Date.now() - session.started) / 1000))}</p>
-      <div class="card">${SUBJ_ORDER.map((s) => {
-        const its = session.items.filter((st) => byId[st.id].subject === s);
-        if (!its.length) return "";
-        const ok = its.filter((st) => st.picked === byId[st.id].answer).length;
-        return `<div class="list-item"><span>${esc(window.SUBJECTS[s][lang()])}</span><b>${ok} / ${its.length}</b></div>`;
-      }).join("")}</div>
+      ${full ? `<p class="big-score">${points} / 140</p><p class="muted">${t.correct}: ${score} / ${total} · ${fmtTime(spent)}</p>`
+        : `<p class="big-score">${score} / ${total}</p><p class="muted">${Math.round((100 * score) / total)}% · ${fmtTime(spent)}</p>`}
+      <div class="card">${rows.map((r) => `<div class="list-item"><span>${esc(window.SUBJECTS[r.s][lang()])}</span><b>${full ? `${r.pts} / ${r.max} ${t.pts} <span class="muted small">(${r.ok}/${r.n})</span>` : `${r.ok} / ${r.n}`}</b></div>`).join("")}</div>
+      ${full ? `<p class="muted small">${t.profNote}</p>` : ""}
       <h2>${t.review}</h2>
       ${mistakes.length ? mistakes.map((st) => {
         const q = byId[st.id];
@@ -533,7 +624,7 @@
           <p class="small" style="color:var(--ok)">${t.rightAnswer}: ${esc(q.options[lang()][q.answer])}</p>
           <p class="small muted">${esc(q.explain[lang()])}</p></div>`;
       }).join("") : `<p>${t.noMistakes}</p>`}
-      <button class="btn" data-act="teststart">${t.again}</button>
+      <button class="btn" data-act="${full ? "full" : "teststart"}">${t.again}</button>
       ${backLink()}
     `);
     session = null;
@@ -563,7 +654,7 @@
       <h2>${t.weak}</h2>
       ${weak.length ? `<div class="card">${weak.map((w) => `<div class="list-item"><span>${esc(w.x.topic[lang()])}</span><b style="color:var(--bad)">${w.ac.pct}%</b></div>`).join("")}</div>` : `<p class="muted">${t.noWeak}</p>`}
       <h2>${t.tests}</h2>
-      ${progress.tests.length ? `<div class="card">${progress.tests.slice().reverse().map((x) => `<div class="list-item"><span>${new Date(x.d).toLocaleDateString(lang() === "kz" ? "kk-KZ" : "ru-RU")}</span><b>${x.s} / ${x.n}</b></div>`).join("")}</div>` : `<p class="muted">${t.noTests}</p>`}
+      ${progress.tests.length ? `<div class="card">${progress.tests.slice().reverse().map((x) => `<div class="list-item"><span>${new Date(x.d).toLocaleDateString(lang() === "kz" ? "kk-KZ" : "ru-RU")}</span><b>${x.k === "full" ? `${t.full}: ${x.p} / 140` : `${x.s} / ${x.n}`}</b></div>`).join("")}</div>` : `<p class="muted">${t.noTests}</p>`}
       ${backLink()}
     `);
   }
