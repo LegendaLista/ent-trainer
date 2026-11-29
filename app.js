@@ -41,7 +41,7 @@
       start: "Начать", practice: "Практика", practiceD: "Бесконечные задания, упор на слабые темы",
       topics: "По темам", topicsD: "Выберите предмет и тему",
       test: "Пробник: обязательный блок", testD: "Задания на время, балл в конце",
-      full: "Полный ЕНТ", fullD: "120 заданий, 140 баллов", soon: "скоро",
+      pickPair: "Выбрать профильные предметы", full: "Полный ЕНТ", fullD: "120 заданий, 140 баллов", soon: "скоро",
       progress: "Мой прогресс", progressD: "Точность по предметам и слабые темы",
       settings: "Настройки", question: "Вопрос", of: "из", next: "Дальше", similar: "Ещё по этой теме",
       finish: "Завершить", prev: "Назад", correct: "Верно", wrong: "Неверно", timeUp: "Время вышло",
@@ -63,7 +63,7 @@
       start: "Бастау", practice: "Жаттығу", practiceD: "Шексіз тапсырмалар, әлсіз тақырыптарға басымдық",
       topics: "Тақырыптар бойынша", topicsD: "Пән мен тақырыпты таңдаңыз",
       test: "Сынақ: міндетті блок", testD: "Уақытпен тапсырмалар, соңында балл",
-      full: "Толық ҰБТ", fullD: "120 тапсырма, 140 балл", soon: "жақында",
+      pickPair: "Бейіндік пәндерді таңдау", full: "Толық ҰБТ", fullD: "120 тапсырма, 140 балл", soon: "жақында",
       progress: "Менің прогресім", progressD: "Пәндер бойынша дәлдік және әлсіз тақырыптар",
       settings: "Баптаулар", question: "Сұрақ", of: "/", next: "Келесі", similar: "Осы тақырыптан тағы",
       finish: "Аяқтау", prev: "Артқа", correct: "Дұрыс", wrong: "Қате", timeUp: "Уақыт бітті",
@@ -264,6 +264,7 @@
         return `<button class="tile" data-act="subject" data-v="${s}"><span><div class="t">${esc(window.SUBJECTS[s][lang()])}</div>
           <div class="d">${ids.length} · ${a ? t.accuracy + " " + a.pct + "%" : "—"}</div></span></button>`;
       }).join("")}
+      ${mySubjects().length === SUBJ_ORDER.length ? `<button class="tile" data-act="settings"><span class="ico">+</span><span><div class="t">${t.pickPair}</div></span></button>` : ""}
       ${backLink()}
     `);
   }
