@@ -37,7 +37,7 @@
     ru: {
       hello: "ЕНТ тренажёр", sub: "Обязательные предметы: история Казахстана, грамотность чтения, математическая грамотность",
       chooseLang: "Выберите язык теста", choosePair: "Ваши профильные предметы",
-      pairNote: "Профильные предметы появятся в следующих версиях. Выбор поможет нам понять, что добавить первым.",
+      pairNote: "Профильные предметы появятся во вкладке «По темам». Задания по ним добавляются постепенно.",
       start: "Начать", practice: "Практика", practiceD: "Бесконечные задания, упор на слабые темы",
       topics: "По темам", topicsD: "Выберите предмет и тему",
       test: "Пробник: обязательный блок", testD: "Задания на время, балл в конце",
@@ -59,7 +59,7 @@
     kz: {
       hello: "ҰБТ жаттықтырушы", sub: "Міндетті пәндер: Қазақстан тарихы, оқу сауаттылығы, математикалық сауаттылық",
       chooseLang: "Тест тілін таңдаңыз", choosePair: "Бейіндік пәндеріңіз",
-      pairNote: "Бейіндік пәндер келесі нұсқаларда қосылады. Таңдауыңыз алдымен нені қосу керегін түсінуге көмектеседі.",
+      pairNote: "Бейіндік пәндер «Тақырыптар бойынша» бөлімінде шығады. Олар бойынша тапсырмалар біртіндеп қосылады.",
       start: "Бастау", practice: "Жаттығу", practiceD: "Шексіз тапсырмалар, әлсіз тақырыптарға басымдық",
       topics: "Тақырыптар бойынша", topicsD: "Пән мен тақырыпты таңдаңыз",
       test: "Сынақ: міндетті блок", testD: "Уақытпен тапсырмалар, соңында балл",
@@ -81,17 +81,23 @@
   };
 
   const PAIRS = [
-    { id: "math-phys", ru: "Математика – Физика", kz: "Математика – Физика" },
-    { id: "math-inf", ru: "Математика – Информатика", kz: "Математика – Информатика" },
-    { id: "math-geo", ru: "Математика – География", kz: "Математика – География" },
-    { id: "bio-chem", ru: "Биология – Химия", kz: "Биология – Химия" },
-    { id: "bio-geo", ru: "Биология – География", kz: "Биология – География" },
-    { id: "hist-law", ru: "Всемирная история – Основы права", kz: "Дүниежүзі тарихы – Құқық негіздері" },
-    { id: "lang-lit", ru: "Язык – Литература", kz: "Тіл – Әдебиет" },
-    { id: "other", ru: "Другое / пока не знаю", kz: "Басқа / әлі білмеймін" }
+    { id: "math-phys", subjects: ["pmath", "phys"], ru: "Математика – Физика", kz: "Математика – Физика" },
+    { id: "math-inf", subjects: ["pmath", "inf"], ru: "Математика – Информатика", kz: "Математика – Информатика" },
+    { id: "math-geo", subjects: ["pmath", "geo"], ru: "Математика – География", kz: "Математика – География" },
+    { id: "bio-chem", subjects: ["bio", "chem"], ru: "Биология – Химия", kz: "Биология – Химия" },
+    { id: "bio-geo", subjects: ["bio", "geo"], ru: "Биология – География", kz: "Биология – География" },
+    { id: "hist-law", subjects: ["whist", "law"], ru: "Всемирная история – Основы права", kz: "Дүниежүзі тарихы – Құқық негіздері" },
+    { id: "lang-lit", subjects: ["lang", "lit"], ru: "Язык – Литература", kz: "Тіл – Әдебиет" },
+    { id: "other", subjects: [], ru: "Другое / пока не знаю", kz: "Басқа / әлі білмеймін" }
   ];
 
-  const SUBJ_ORDER = ["hist", "read", "math"];
+  const SUBJ_ORDER = ["hist", "read", "math"]; // обязательные — для пробника
+  // обязательные + профильные по выбранной паре
+  function mySubjects() {
+    const p = PAIRS.find((x) => x.id === settings.pair);
+    return SUBJ_ORDER.concat(p ? p.subjects.filter((s) => window.SUBJECTS[s]) : []);
+  }
+  function myQuestions() { const my = mySubjects(); return window.QUESTIONS.filter((q) => my.includes(q.subject)); }
   const PRACTICE_SEC = 60, READ_SEC = 90, TEST_SEC_PER_Q = 120; // на ЕНТ ~2 минуты на задание
 
   // ---------------- Состояние ----------------
@@ -201,7 +207,7 @@
       <button class="tile" data-act="topics"><span class="ico">≡</span><span><div class="t">${t.topics}</div><div class="d">${t.topicsD}</div></span></button>
       <button class="tile" data-act="test"><span class="ico">⏱</span><span><div class="t">${t.test}</div><div class="d">${t.testD}</div></span></button>
       <div class="tile disabled"><span class="ico">120</span><span><div class="t">${t.full}<span class="badge">${t.soon}</span></div><div class="d">${t.fullD}</div></span></div>
-      <button class="tile" data-act="progress"><span class="ico">%</span><span><div class="t">${t.progress}</div><div class="d">${t.answered}: ${total} / ${window.QUESTIONS.length}</div></span></button>
+      <button class="tile" data-act="progress"><span class="ico">%</span><span><div class="t">${t.progress}</div><div class="d">${t.answered}: ${total} / ${myQuestions().length}</div></span></button>
       <button class="btn secondary" data-act="settings">${t.settings}</button>
       <p class="muted small" style="margin-top:14px">${t.bankNote}</p>
     `);
@@ -251,9 +257,10 @@
     const t = L();
     render(`
       <h1>${t.topics}</h1>
-      ${SUBJ_ORDER.map((s) => {
+      ${mySubjects().map((s) => {
         const ids = window.QUESTIONS.filter((q) => q.subject === s).map((q) => q.id);
         const a = accuracy(ids);
+        if (!ids.length) return `<div class="tile disabled"><span><div class="t">${esc(window.SUBJECTS[s][lang()])}<span class="badge">${t.soon}</span></div></span></div>`;
         return `<button class="tile" data-act="subject" data-v="${s}"><span><div class="t">${esc(window.SUBJECTS[s][lang()])}</div>
           <div class="d">${ids.length} · ${a ? t.accuracy + " " + a.pct + "%" : "—"}</div></span></button>`;
       }).join("")}
@@ -284,7 +291,7 @@
 
   function pickPracticeId() {
     const recent = session.history.slice(-6);
-    const pool = window.QUESTIONS.filter((q) => !recent.includes(q.id));
+    const pool = myQuestions().filter((q) => !recent.includes(q.id));
     const topicAcc = {};
     window.QUESTIONS.forEach((q) => { const k = q.topic.ru; topicAcc[k] = topicAcc[k] || []; topicAcc[k].push(q.id); });
     const weights = pool.map((q) => {
@@ -535,10 +542,10 @@
   function showProgress() {
     setBack(showHome);
     const t = L();
-    const all = window.QUESTIONS.map((q) => q.id);
+    const all = myQuestions().map((q) => q.id);
     const a = accuracy(all);
     const weak = [];
-    SUBJ_ORDER.forEach((s) => topicsOf(s).forEach((x) => { const ac = accuracy(x.ids); if (ac && ac.n >= 2 && ac.pct < 60) weak.push({ s, x, ac }); }));
+    mySubjects().forEach((s) => topicsOf(s).forEach((x) => { const ac = accuracy(x.ids); if (ac && ac.n >= 2 && ac.pct < 60) weak.push({ s, x, ac }); }));
     weak.sort((p, q) => p.ac.pct - q.ac.pct);
     render(`
       <h1>${t.progress}</h1>
@@ -546,8 +553,10 @@
         <div class="card"><div class="muted small">${t.answered}</div><div class="n">${Object.keys(progress.q).length} / ${all.length}</div></div>
         <div class="card"><div class="muted small">${t.accuracy}</div><div class="n">${a ? a.pct + "%" : "—"}</div></div>
       </div>
-      <div class="card">${SUBJ_ORDER.map((s) => {
-        const ac = accuracy(window.QUESTIONS.filter((q) => q.subject === s).map((q) => q.id));
+      <div class="card">${mySubjects().map((s) => {
+        const sids = window.QUESTIONS.filter((q) => q.subject === s).map((q) => q.id);
+        if (!sids.length) return "";
+        const ac = accuracy(sids);
         return `<div style="padding:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(window.SUBJECTS[s][lang()])}</span><b>${ac ? ac.pct + "%" : "—"}</b></div>${ac ? meter(ac.pct) : ""}</div>`;
       }).join("")}</div>
       <h2>${t.weak}</h2>
