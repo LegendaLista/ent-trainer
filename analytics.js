@@ -1,4 +1,4 @@
-// Статистика: Яндекс Метрика. Вставь номер счётчика в METRIKA_ID — пока 0, ничего не отправляется.
+// Статистика: Яндекс Метрика, счётчик 114786019 (metrika.yandex.ru/dashboard?id=114786019).
 // Цели (создать в Метрике: Настройки → Цели → «JavaScript-событие», идентификатор как ниже):
 //   app_open     — открыл тренажёр
 //   answer       — решил задание (практика / по темам)
@@ -7,7 +7,7 @@
 //   purchase     — покупка (вызвать ENTStats.purchase(сумма) после оплаты Telegram Stars)
 (function () {
   "use strict";
-  var METRIKA_ID = 0;
+  var METRIKA_ID = 114786019;
 
   var on = METRIKA_ID > 0;
   if (on) {
