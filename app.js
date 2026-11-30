@@ -113,7 +113,7 @@
   const PRACTICE_SEC = 60, READ_SEC = 90, TEST_SEC_PER_Q = 120; // на ЕНТ ~2 минуты на задание
   // Полный пробник: 120 заданий, 240 минут. Открывается, когда по каждому профильному предмету пары
   // в банке есть FULL_MIN заданий (40 в варианте + запас, чтобы варианты не совпадали целиком).
-  const FULL_SEC = 240 * 60, FULL_MIN = 60, PROFILE_POINTS = 50;
+  const FULL_SEC = 240 * 60, FULL_MIN = 40, PROFILE_POINTS = 50;
   function pairSubjects() { const p = PAIRS.find((x) => x.id === settings.pair); return p ? p.subjects.filter((s) => window.SUBJECTS[s]) : []; }
   function countOf(s) { return window.QUESTIONS.filter((q) => q.subject === s).length; }
   function fullStatus() {
