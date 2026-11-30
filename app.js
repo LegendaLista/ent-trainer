@@ -6,6 +6,8 @@
   const inTelegram = !!(tg && tg.initData);
   if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
+  function stat(name, params) { try { if (window.ENTStats) window.ENTStats.goal(name, params); } catch (e) {} }
+
   function haptic(type) {
     try { if (inTelegram && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type); } catch (e) {}
   }
@@ -454,6 +456,7 @@
     st.picked = orig;
     const ok = orig === q.answer;
     record(st.id, ok);
+    stat("answer", { subject: q.subject, ok: ok ? 1 : 0 });
     session.count++; if (ok) session.okCount++;
     haptic(ok ? "success" : "error");
     const verdict = orig === -1 ? `<p class="verdict bad">${t.timeUp}</p>` : ok ? `<p class="verdict ok">${t.correct}</p>` : `<p class="verdict bad">${t.wrong}</p>`;
@@ -523,6 +526,7 @@
     session = { mode: "test", kind: full ? "full" : "mand", subjects, items: ids.map(newQState), pos: 0,
       deadline: Date.now() + (full ? FULL_SEC : ids.length * TEST_SEC_PER_Q) * 1000, started: Date.now() };
     saveRun();
+    stat("test_start", { kind: session.kind });
     showTestQuestion();
     timerId = setInterval(tickTest, 500);
   }
@@ -587,6 +591,7 @@
 
   function finishTest() {
     stopTimer();
+    stat("test_finish", { kind: session.kind });
     const t = L();
     let score = 0;
     session.items.forEach((st) => {
